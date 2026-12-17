@@ -1,10 +1,6 @@
 baseURL = 'http://sqlitehunter.velocidex.com/'
-languageCode = 'en-us'
 title = 'Velociraptor SQLite Hunting'
-
-[module]
-[[module.imports]]
-path = 'github.com/alex-shpak/hugo-book'
+theme =  'hugo-book'
 
 [markup.goldmark.renderer]
 unsafe= true
