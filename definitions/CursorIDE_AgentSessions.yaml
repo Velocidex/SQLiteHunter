@@ -1,0 +1,46 @@
+Name: Cursor IDE Agent Sessions
+Author: h4sec
+Reference: https://github.com/h4sec
+SQLiteIdentifyQuery: |
+  SELECT count(*) AS `Check`
+  FROM sqlite_master
+  WHERE type='table'
+    AND (name='cursorDiskKV' OR name='ItemTable')
+SQLiteIdentifyValue: 2
+Categories:
+  - AI
+  - Applications
+
+FilenameRegex: "state\\.vscdb$"
+Globs:
+  - "C:/Users/*/AppData/Roaming/Cursor/User/globalStorage/state.vscdb"
+  - "C:/Users/*/AppData/Roaming/Cursor/User/workspaceStorage/*/state.vscdb"
+  - "/home/*/.config/Cursor/User/globalStorage/state.vscdb"
+  - "/home/*/.config/Cursor/User/workspaceStorage/*/state.vscdb"
+  - "/Users/*/Library/Application Support/Cursor/User/globalStorage/state.vscdb"
+  - "/Users/*/Library/Application Support/Cursor/User/workspaceStorage/*/state.vscdb"
+
+Sources:
+- Name: ComposerSessions
+  VQL: |
+    SELECT key AS RecordKey,
+           parse_json(data=value).composerId AS ComposerId,
+           parse_json(data=value).status AS Status,
+           parse_json(data=value)._v AS SchemaVersion,
+           OSPath
+    FROM Rows
+  SQL: |
+    SELECT key, substr(value, 1, 32768) AS value
+    FROM cursorDiskKV
+    WHERE key LIKE 'composerData:%'
+- Name: AgentTranscriptBubbles
+  VQL: |
+    SELECT key AS BubbleKey,
+           PayloadBytes,
+           parse_json(data=ValuePreview) AS BubbleContent,
+           OSPath
+    FROM Rows
+  SQL: |
+    SELECT key, substr(value, 1, 32768) AS ValuePreview, length(value) AS PayloadBytes
+    FROM cursorDiskKV
+    WHERE key LIKE 'bubbleId:%'
