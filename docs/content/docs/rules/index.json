@@ -241,6 +241,23 @@
    "RawData": "Name: Chromium Browser Top Sites\nAuthor: Andrew Rathbun\nEmail: andrew.d.rathbun@gmail.com\nReference: https://github.com/EricZimmerman/SQLECmd\nSQLiteIdentifyQuery: |\n  SELECT count(*) AS `Check`\n  FROM sqlite_master\n  WHERE type='table'\n    AND (name='meta' OR name='top_sites');\nSQLiteIdentifyValue: 2\nCategories:\n  - Chrome\n  - Browser\n\nFilenameRegex: \"Top Sites\"\nGlobs:\n  - \"{{LinuxChromeProfiles}}/*/Top Sites\"\n  - \"{{WindowsChromeProfiles}}/*/Top Sites\"\n  - \"{{MacOSChromeProfiles}}/*/Top Sites\"\n\nSources:\n- VQL: |\n    SELECT * FROM Rows\n    WHERE ( URL =~ FilterRegex OR Title =~ FilterRegex )\n\n  SQL: |\n    SELECT\n      top_sites.url_rank AS URLRank,\n      top_sites.url AS URL,\n      top_sites.title AS Title\n    FROM top_sites\n    ORDER BY top_sites.url_rank ASC\n"
   },
   {
+   "Name": "Cursor_IDE_Agent_Sessions",
+   "Author": "h4sec",
+   "Categories": [
+    "AI",
+    "Applications"
+   ],
+   "Sources": [
+    {
+     "Name": ""
+    },
+    {
+     "Name": ""
+    }
+   ],
+   "RawData": "Name: Cursor IDE Agent Sessions\nAuthor: h4sec\nReference: https://github.com/h4sec\nSQLiteIdentifyQuery: |\n  SELECT count(*) AS `Check`\n  FROM sqlite_master\n  WHERE type='table'\n    AND (name='cursorDiskKV' OR name='ItemTable')\nSQLiteIdentifyValue: 2\nCategories:\n  - AI\n  - Applications\n\nFilenameRegex: \"state\\\\.vscdb$\"\nGlobs:\n  - \"C:/Users/*/AppData/Roaming/Cursor/User/globalStorage/state.vscdb\"\n  - \"C:/Users/*/AppData/Roaming/Cursor/User/workspaceStorage/*/state.vscdb\"\n  - \"/home/*/.config/Cursor/User/globalStorage/state.vscdb\"\n  - \"/home/*/.config/Cursor/User/workspaceStorage/*/state.vscdb\"\n  - \"/Users/*/Library/Application Support/Cursor/User/globalStorage/state.vscdb\"\n  - \"/Users/*/Library/Application Support/Cursor/User/workspaceStorage/*/state.vscdb\"\n\nSources:\n- Name: ComposerSessions\n  VQL: |\n    SELECT key AS RecordKey,\n           parse_json(data=value).composerId AS ComposerId,\n           parse_json(data=value).status AS Status,\n           parse_json(data=value)._v AS SchemaVersion,\n           OSPath\n    FROM Rows\n  SQL: |\n    SELECT key, substr(value, 1, 32768) AS value\n    FROM cursorDiskKV\n    WHERE key LIKE 'composerData:%'\n- Name: AgentTranscriptBubbles\n  VQL: |\n    SELECT key AS BubbleKey,\n           PayloadBytes,\n           parse_json(data=ValuePreview) AS BubbleContent,\n           OSPath\n    FROM Rows\n  SQL: |\n    SELECT key, substr(value, 1, 32768) AS ValuePreview, length(value) AS PayloadBytes\n    FROM cursorDiskKV\n    WHERE key LIKE 'bubbleId:%'\n"
+  },
+  {
    "Name": "Edge_Browser_Autofill",
    "Author": "Chris Hayes - Reliance Cyber",
    "Categories": [
