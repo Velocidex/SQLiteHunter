@@ -1,0 +1,12 @@
+Queries:
+  # Three Chromium visits: one implicit BROWSED (no visit_source row),
+  # one SYNCED (0), and one FIREFOX_IMPORTED (3).
+  - |
+    SELECT VisitID, VisitTime, URLTitle, URL,
+           VisitSourceCode, VisitSource, FromVisitID,
+           OSPath.Basename AS OSPath
+    FROM Artifact.Generic.Forensic.SQLiteHunter(
+       MatchFilename=TRUE, All=FALSE, Chrome=TRUE,
+       CustomGlob=testFiles + '/ChromeVisitSource/*')
+    WHERE _Source =~ "Chromium_Browser_Visit_Source"
+    ORDER BY VisitID

@@ -1,0 +1,44 @@
+# Three Chromium visits: one implicit BROWSED (no visit_source row),
+# one SYNCED (0), and one FIREFOX_IMPORTED (3).
+Query: SELECT VisitID, VisitTime, URLTitle, URL,
+       VisitSourceCode, VisitSource, FromVisitID,
+       OSPath.Basename AS OSPath
+FROM Artifact.Generic.Forensic.SQLiteHunter(
+   MatchFilename=TRUE, All=FALSE, Chrome=TRUE,
+   CustomGlob=testFiles + '/ChromeVisitSource/*')
+WHERE _Source =~ "Chromium_Browser_Visit_Source"
+ORDER BY VisitID
+
+Output: [
+ {
+  "VisitID": 1,
+  "VisitTime": "2026-12-15T12:00:00Z",
+  "URLTitle": "Local Page",
+  "URL": "https://example.test/local",
+  "VisitSourceCode": 1,
+  "VisitSource": "BROWSED",
+  "FromVisitID": 0,
+  "OSPath": "History"
+ },
+ {
+  "VisitID": 2,
+  "VisitTime": "2026-12-15T12:01:00Z",
+  "URLTitle": "Synced Page",
+  "URL": "https://example.test/synced",
+  "VisitSourceCode": 0,
+  "VisitSource": "SYNCED",
+  "FromVisitID": 0,
+  "OSPath": "History"
+ },
+ {
+  "VisitID": 3,
+  "VisitTime": "2026-12-15T12:02:00Z",
+  "URLTitle": "Imported Firefox",
+  "URL": "https://example.test/firefox",
+  "VisitSourceCode": 3,
+  "VisitSource": "FIREFOX_IMPORTED",
+  "FromVisitID": 0,
+  "OSPath": "History"
+ }
+]
+
