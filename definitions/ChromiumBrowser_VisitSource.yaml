@@ -1,0 +1,60 @@
+Name: Chromium Browser Visit Source
+Description: |
+  Maps Chromium History visits to their origin (`visit_source`), helping examiners distinguish local browsing from visits synced across devices or imported from another browser (addresses #21).
+
+Author: h4sec
+Reference: https://www.foxtonforensics.com/blog/post/analysing-synchronised-browser-history
+SQLiteIdentifyQuery: |
+  SELECT count(*) AS `Check`
+  FROM sqlite_master
+  WHERE type='table'
+    AND (name='urls' OR name='visits' OR name='visit_source');
+SQLiteIdentifyValue: 3
+Categories:
+  - Chrome
+  - Browser
+FilenameRegex: "History"
+Globs:
+  - "{{LinuxChromeProfiles}}/*/History"
+  - "{{WindowsChromeProfiles}}/*/History"
+  - "{{MacOSChromeProfiles}}/*/History"
+
+Sources:
+- name: VisitSources
+  Preamble: |
+    LET VisitSourceLookup <= dict(
+      `0`='SYNCED',
+      `1`='BROWSED',
+      `2`='EXTENSION',
+      `3`='FIREFOX_IMPORTED',
+      `4`='IE_IMPORTED',
+      `5`='SAFARI_IMPORTED')
+
+  VQL: |
+    SELECT VisitID,
+           timestamp(winfiletime=(visit_time * 10) || 0) AS VisitTime,
+           URLTitle,
+           URL,
+           VisitSourceCode,
+           get(item=VisitSourceLookup,
+               field=str(str=VisitSourceCode),
+               default="UNKNOWN") AS VisitSource,
+           FromVisitID,
+           OSPath
+    FROM Rows
+    WHERE VisitTime > DateAfter
+      AND VisitTime < DateBefore
+      AND (URLTitle, URL, VisitSource) =~ FilterRegex
+
+  SQL: |
+    SELECT
+      visits.id AS VisitID,
+      visits.visit_time AS visit_time,
+      urls.title AS URLTitle,
+      urls.url AS URL,
+      COALESCE(visit_source.source, 1) AS VisitSourceCode,
+      visits.from_visit AS FromVisitID
+    FROM visits
+    INNER JOIN urls ON visits.url = urls.id
+    LEFT JOIN visit_source ON visits.id = visit_source.id
+    ORDER BY visits.visit_time ASC

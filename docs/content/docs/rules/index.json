@@ -271,6 +271,21 @@
    "RawData": "Name: Chromium Browser Top Sites\nAuthor: Andrew Rathbun\nEmail: andrew.d.rathbun@gmail.com\nReference: https://github.com/EricZimmerman/SQLECmd\nSQLiteIdentifyQuery: |\n  SELECT count(*) AS `Check`\n  FROM sqlite_master\n  WHERE type='table'\n    AND (name='meta' OR name='top_sites');\nSQLiteIdentifyValue: 2\nCategories:\n  - Chrome\n  - Browser\n\nFilenameRegex: \"Top Sites\"\nGlobs:\n  - \"{{LinuxChromeProfiles}}/*/Top Sites\"\n  - \"{{WindowsChromeProfiles}}/*/Top Sites\"\n  - \"{{MacOSChromeProfiles}}/*/Top Sites\"\n\nSources:\n- VQL: |\n    SELECT * FROM Rows\n    WHERE ( URL =~ FilterRegex OR Title =~ FilterRegex )\n\n  SQL: |\n    SELECT\n      top_sites.url_rank AS URLRank,\n      top_sites.url AS URL,\n      top_sites.title AS Title\n    FROM top_sites\n    ORDER BY top_sites.url_rank ASC\n"
   },
   {
+   "Name": "Chromium_Browser_Visit_Source",
+   "Author": "h4sec",
+   "Description": "Maps Chromium History visits to their origin (`visit_source`), helping examiners distinguish local browsing from visits synced across devices or imported from another browser (addresses #21).\n",
+   "Categories": [
+    "Chrome",
+    "Browser"
+   ],
+   "Sources": [
+    {
+     "Name": "VisitSources"
+    }
+   ],
+   "RawData": "Name: Chromium Browser Visit Source\nDescription: |\n  Maps Chromium History visits to their origin (`visit_source`), helping examiners distinguish local browsing from visits synced across devices or imported from another browser (addresses #21).\n\nAuthor: h4sec\nReference: https://www.foxtonforensics.com/blog/post/analysing-synchronised-browser-history\nSQLiteIdentifyQuery: |\n  SELECT count(*) AS `Check`\n  FROM sqlite_master\n  WHERE type='table'\n    AND (name='urls' OR name='visits' OR name='visit_source');\nSQLiteIdentifyValue: 3\nCategories:\n  - Chrome\n  - Browser\nFilenameRegex: \"History\"\nGlobs:\n  - \"{{LinuxChromeProfiles}}/*/History\"\n  - \"{{WindowsChromeProfiles}}/*/History\"\n  - \"{{MacOSChromeProfiles}}/*/History\"\n\nSources:\n- name: VisitSources\n  Preamble: |\n    LET VisitSourceLookup \u003c= dict(\n      `0`='SYNCED',\n      `1`='BROWSED',\n      `2`='EXTENSION',\n      `3`='FIREFOX_IMPORTED',\n      `4`='IE_IMPORTED',\n      `5`='SAFARI_IMPORTED')\n\n  VQL: |\n    SELECT VisitID,\n           timestamp(winfiletime=(visit_time * 10) || 0) AS VisitTime,\n           URLTitle,\n           URL,\n           VisitSourceCode,\n           get(item=VisitSourceLookup,\n               field=str(str=VisitSourceCode),\n               default=\"UNKNOWN\") AS VisitSource,\n           FromVisitID,\n           OSPath\n    FROM Rows\n    WHERE VisitTime \u003e DateAfter\n      AND VisitTime \u003c DateBefore\n      AND (URLTitle, URL, VisitSource) =~ FilterRegex\n\n  SQL: |\n    SELECT\n      visits.id AS VisitID,\n      visits.visit_time AS visit_time,\n      urls.title AS URLTitle,\n      urls.url AS URL,\n      COALESCE(visit_source.source, 1) AS VisitSourceCode,\n      visits.from_visit AS FromVisitID\n    FROM visits\n    INNER JOIN urls ON visits.url = urls.id\n    LEFT JOIN visit_source ON visits.id = visit_source.id\n    ORDER BY visits.visit_time ASC\n"
+  },
+  {
    "Name": "Cursor_IDE_Agent_Sessions",
    "Author": "h4sec",
    "Categories": [
