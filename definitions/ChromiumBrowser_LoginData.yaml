@@ -1,0 +1,60 @@
+Name: Chromium Browser Login Data
+Description: |
+  Parses saved login metadata (excluding encrypted password blobs) from Chromium-based browsers (Chrome, Edge, Brave, Opera, Vivaldi). Addresses #5 for Chromium profiles; modern Firefox stores credentials in logins.json rather than SQLite.
+
+Author: h4sec
+Reference: https://github.com/h4sec
+SQLiteIdentifyQuery: |
+  SELECT count(*) AS `Check`
+  FROM sqlite_master WHERE type='table' AND (name='logins' OR name='meta');
+SQLiteIdentifyValue: 2
+Categories:
+  - Chrome
+  - Browser
+FilenameRegex: "Login Data( For Account)?$"
+Globs:
+  - "{{LinuxChromeProfiles}}/*/Login Data"
+  - "{{LinuxChromeProfiles}}/*/Login Data For Account"
+  - "{{WindowsChromeProfiles}}/*/Login Data"
+  - "{{WindowsChromeProfiles}}/*/Login Data For Account"
+  - "{{MacOSChromeProfiles}}/*/Login Data"
+  - "{{MacOSChromeProfiles}}/*/Login Data For Account"
+
+Sources:
+- name: Logins
+  VQL: |
+    SELECT id AS ID,
+           OriginURL, ActionURL, SignonRealm,
+           UsernameElement, UsernameValue, PasswordElement,
+           if(condition=PasswordLength > 0, then=TRUE, else=FALSE) AS HasPassword,
+           PasswordLength,
+           timestamp(winfiletime=(date_created * 10) || 0) AS DateCreated,
+           timestamp(winfiletime=(date_last_used * 10) || 0) AS DateLastUsed,
+           timestamp(winfiletime=(date_password_modified * 10) || 0) AS DatePasswordModified,
+           TimesUsed,
+           if(condition=blacklisted_by_user =~ '1', then=TRUE, else=FALSE) AS BlacklistedByUser,
+           DisplayName, FederationURL,
+           OSPath
+    FROM Rows
+    WHERE DateCreated > DateAfter AND DateCreated < DateBefore
+      AND (OriginURL, SignonRealm, UsernameValue) =~ FilterRegex
+
+  SQL: |
+    SELECT
+      logins.id,
+      logins.origin_url AS OriginURL,
+      logins.action_url AS ActionURL,
+      logins.signon_realm AS SignonRealm,
+      logins.username_element AS UsernameElement,
+      logins.username_value AS UsernameValue,
+      logins.password_element AS PasswordElement,
+      COALESCE(length(logins.password_value), 0) AS PasswordLength,
+      logins.date_created,
+      logins.date_last_used,
+      logins.date_password_modified,
+      logins.times_used AS TimesUsed,
+      logins.blacklisted_by_user,
+      logins.display_name AS DisplayName,
+      logins.federation_url AS FederationURL
+    FROM logins
+    ORDER BY logins.date_created ASC

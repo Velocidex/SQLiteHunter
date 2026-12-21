@@ -1,0 +1,55 @@
+# One saved Chromium login (metadata only, encrypted password blob omitted)
+# and one blacklisted ("never save") entry with empty password.
+Query: SELECT ID, OriginURL, ActionURL, SignonRealm,
+       UsernameElement, UsernameValue, PasswordElement,
+       HasPassword, PasswordLength,
+       DateCreated, DateLastUsed, DatePasswordModified,
+       TimesUsed, BlacklistedByUser, DisplayName, FederationURL,
+       OSPath.Basename AS OSPath
+FROM Artifact.Generic.Forensic.SQLiteHunter(
+   MatchFilename=TRUE, All=FALSE, Chrome=TRUE,
+   CustomGlob=testFiles + '/ChromeLoginData/*')
+WHERE _Source =~ "Chromium_Browser_Login_Data"
+ORDER BY ID
+
+Output: [
+ {
+  "ID": 1,
+  "OriginURL": "https://portal.example.org/login",
+  "ActionURL": "https://portal.example.org/auth",
+  "SignonRealm": "https://portal.example.org/",
+  "UsernameElement": "email",
+  "UsernameValue": "alice@example.org",
+  "PasswordElement": "password",
+  "HasPassword": true,
+  "PasswordLength": 25,
+  "DateCreated": "2024-12-30T02:40:00Z",
+  "DateLastUsed": "2025-01-29T02:40:00Z",
+  "DatePasswordModified": "2024-12-31T02:40:00Z",
+  "TimesUsed": 7,
+  "BlacklistedByUser": false,
+  "DisplayName": "Alice Example",
+  "FederationURL": "",
+  "OSPath": "Login Data"
+ },
+ {
+  "ID": 2,
+  "OriginURL": "https://never-save.example.net/",
+  "ActionURL": "",
+  "SignonRealm": "https://never-save.example.net/",
+  "UsernameElement": "",
+  "UsernameValue": "",
+  "PasswordElement": "",
+  "HasPassword": false,
+  "PasswordLength": 0,
+  "DateCreated": "2025-01-10T16:26:40Z",
+  "DateLastUsed": null,
+  "DatePasswordModified": null,
+  "TimesUsed": 0,
+  "BlacklistedByUser": true,
+  "DisplayName": "",
+  "FederationURL": "",
+  "OSPath": "Login Data"
+ }
+]
+
