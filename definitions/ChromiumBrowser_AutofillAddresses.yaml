@@ -1,0 +1,63 @@
+Name: Chromium Browser Autofill Addresses
+Description: |
+  Parses the modern `addresses` and `address_type_tokens` tables from the
+  Chromium `Web Data` SQLite database (replacing the legacy
+  `autofill_profiles` / `server_addresses` schema removed in newer Chromium
+  versions).
+
+Author: h4sec
+Reference: https://chromium.googlesource.com/chromium/src/+/refs/heads/main/components/autofill/core/browser/field_types.h
+SQLiteIdentifyQuery: |
+  SELECT count(*) AS `Check`
+  FROM sqlite_master
+  WHERE type='table'
+     AND (name='addresses' OR name='address_type_tokens');
+SQLiteIdentifyValue: 2
+Categories:
+  - Chrome
+  - Browser
+
+FilenameRegex: "Web Data"
+Globs:
+  - "{{LinuxChromeProfiles}}/*/Web Data"
+  - "{{WindowsChromeProfiles}}/*/Web Data"
+  - "{{MacOSChromeProfiles}}/*/Web Data"
+
+Sources:
+- name: Addresses
+  VQL: |
+    SELECT GUID,
+      timestamp(epoch=date_modified) AS DateModified,
+      timestamp(epoch=use_date) AS UseDate,
+      FirstName, MiddleName, LastName, EmailAddress,
+      PhoneNumber, CompanyName, StreetAddress,
+      City, State, ZipCode, CountryCode, UseCount, RecordType, OSPath
+    FROM Rows
+    WHERE UseDate > DateAfter AND UseDate < DateBefore
+      AND (FirstName, MiddleName, LastName, EmailAddress, CompanyName, StreetAddress) =~ FilterRegex
+
+  SQL: |
+    SELECT
+      a.guid AS GUID,
+      a.date_modified,
+      a.use_date,
+      MAX(CASE WHEN t.type = 3 THEN t.value END) AS FirstName,
+      MAX(CASE WHEN t.type = 4 THEN t.value END) AS MiddleName,
+      MAX(CASE WHEN t.type = 5 THEN t.value END) AS LastName,
+      MAX(CASE WHEN t.type = 9 THEN t.value END) AS EmailAddress,
+      MAX(CASE WHEN t.type = 14 THEN t.value END) AS PhoneNumber,
+      MAX(CASE WHEN t.type = 60 THEN t.value END) AS CompanyName,
+      COALESCE(
+        MAX(CASE WHEN t.type = 77 THEN t.value END),
+        MAX(CASE WHEN t.type = 30 THEN t.value END)
+      ) AS StreetAddress,
+      MAX(CASE WHEN t.type = 33 THEN t.value END) AS City,
+      MAX(CASE WHEN t.type = 34 THEN t.value END) AS State,
+      MAX(CASE WHEN t.type = 35 THEN t.value END) AS ZipCode,
+      MAX(CASE WHEN t.type = 36 THEN t.value END) AS CountryCode,
+      a.use_count AS UseCount,
+      a.record_type AS RecordType
+    FROM addresses AS a
+    LEFT JOIN address_type_tokens AS t ON t.guid = a.guid
+    GROUP BY a.guid, a.date_modified, a.use_date, a.use_count, a.record_type
+    ORDER BY a.guid ASC
