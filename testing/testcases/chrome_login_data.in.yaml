@@ -1,0 +1,15 @@
+Queries:
+  # One saved Chromium login (metadata only, encrypted password blob omitted)
+  # and one blacklisted ("never save") entry with empty password.
+  - |
+    SELECT ID, OriginURL, ActionURL, SignonRealm,
+           UsernameElement, UsernameValue, PasswordElement,
+           HasPassword, PasswordLength,
+           DateCreated, DateLastUsed, DatePasswordModified,
+           TimesUsed, BlacklistedByUser, DisplayName, FederationURL,
+           OSPath.Basename AS OSPath
+    FROM Artifact.Generic.Forensic.SQLiteHunter(
+       MatchFilename=TRUE, All=FALSE, Chrome=TRUE,
+       CustomGlob=testFiles + '/ChromeLoginData/*')
+    WHERE _Source =~ "Chromium_Browser_Login_Data"
+    ORDER BY ID
