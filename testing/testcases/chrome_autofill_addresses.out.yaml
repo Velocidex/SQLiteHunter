@@ -1,0 +1,32 @@
+Query: SELECT *, OSPath.Basename AS OSPath
+FROM Artifact.Generic.Forensic.SQLiteHunter(
+   MatchFilename=TRUE, All=FALSE, Chrome=TRUE,
+   CustomGlob=testFiles + '/ChromeAutofill/*')
+
+Output: [
+ {
+  "_Source": "Generic.Forensic.SQLiteHunter/AllFiles",
+  "OSPath": "Web Data"
+ },
+ {
+  "GUID": "11111111-2222-3333-4444-555555555555",
+  "DateModified": "2025-10-09T06:06:40Z",
+  "UseDate": "2025-10-09T08:53:20Z",
+  "FirstName": "Ada",
+  "MiddleName": "M",
+  "LastName": "Lovelace",
+  "EmailAddress": "ada@example.test",
+  "PhoneNumber": "+1-555-0100",
+  "CompanyName": "Analytical Engines Ltd",
+  "StreetAddress": "12 St James Square",
+  "City": "London",
+  "State": "Greater London",
+  "ZipCode": "SW1Y 4LB",
+  "CountryCode": "GB",
+  "UseCount": 4,
+  "RecordType": 1,
+  "_Source": "Generic.Forensic.SQLiteHunter/Chromium_Browser_Autofill_Addresses_Addresses",
+  "OSPath": "Web Data"
+ }
+]
+

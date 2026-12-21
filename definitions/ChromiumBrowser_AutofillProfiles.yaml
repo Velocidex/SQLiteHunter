@@ -58,7 +58,7 @@ Sources:
       autofill_profiles
       INNER JOIN autofill_profile_emails ON autofill_profile_emails.guid = autofill_profiles.guid
       INNER JOIN autofill_profile_phones ON autofill_profiles.guid = autofill_profile_phones.guid
-      INNER JOIN autofill_profile_names ON autofill_profile_phones.guid = autofill_profile_names.guid
+      INNER JOIN autofill_profile_names ON autofill_profiles.guid = autofill_profile_names.guid
     ORDER BY
       autofill_profiles.guid ASC
 
