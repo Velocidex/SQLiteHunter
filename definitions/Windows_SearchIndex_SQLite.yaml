@@ -1,0 +1,97 @@
+Name: Windows 11 Search Index (SQLite)
+Description: |
+  Parses the Windows 11 SQLite search index database (`Windows.db`), pivoting
+  property values from `SystemIndex_1_PropertyStore` using property definitions
+  from `SystemIndex_1_PropertyStore_Metadata` (addresses #35).
+
+  Unlike Windows 10's ESE-based `Windows.edb` (covered by `Windows Search Service`),
+  Windows 11 stores indexed file metadata, timestamps, owners, and link targets
+  in SQLite.
+
+Author: h4sec
+Reference: https://github.com/strozfriedberg/sidr
+SQLiteIdentifyQuery: |
+  SELECT count(*) AS `Check`
+  FROM sqlite_master
+  WHERE type='table'
+    AND (name='SystemIndex_1_PropertyStore' OR name='SystemIndex_1_PropertyStore_Metadata');
+SQLiteIdentifyValue: 2
+Categories:
+  - Windows
+FilenameRegex: "Windows\\.db$"
+Globs:
+  - "C:\\ProgramData\\Microsoft\\Search\\Data\\Applications\\Windows\\Windows.db"
+
+Sources:
+- name: PropertyStoreHighlights
+  Preamble: |
+    LET FormatTime(T) = if(
+      condition=T,
+      then=timestamp(winfiletime=parse_binary(filename=T, accessor="data", struct="uint64")))
+
+    LET FormatSize(T) = if(
+      condition=T,
+      then=parse_binary(filename=T, accessor="data", struct="uint64"))
+
+  VQL: |
+    SELECT WorkId,
+           ItemPathDisplay,
+           ItemType,
+           FormatSize(T=SizeRaw) AS Size,
+           FileOwner,
+           ComputerName,
+           TargetUrl,
+           AppId,
+           AutoSummary,
+           FormatTime(T=DateCreatedRaw) AS DateCreated,
+           FormatTime(T=DateModifiedRaw) AS DateModified,
+           FormatTime(T=DateAccessedRaw) AS DateAccessed,
+           FormatTime(T=GatherTimeRaw) AS GatherTime,
+           OSPath
+    FROM Rows
+    WHERE (ItemPathDisplay, ItemType, FileOwner, TargetUrl, AppId, AutoSummary) =~ FilterRegex
+      AND (NOT DateModified OR (DateModified > DateAfter AND DateModified < DateBefore))
+
+  SQL: |
+    SELECT
+      p.WorkId AS WorkId,
+      MAX(CASE WHEN m.Name = 'System.ItemPathDisplay' AND m.StorageType = 11 THEN CAST(p.Value AS TEXT) END) AS ItemPathDisplay,
+      MAX(CASE WHEN m.Name = 'System.ItemType' AND m.StorageType = 11 THEN CAST(p.Value AS TEXT) END) AS ItemType,
+      MAX(CASE WHEN m.Name = 'System.FileOwner' AND m.StorageType = 11 THEN CAST(p.Value AS TEXT) END) AS FileOwner,
+      MAX(CASE WHEN m.Name = 'System.ComputerName' AND m.StorageType = 11 THEN CAST(p.Value AS TEXT) END) AS ComputerName,
+      MAX(CASE WHEN m.Name = 'System.Search.AutoSummary' AND m.StorageType = 11 THEN CAST(p.Value AS TEXT) END) AS AutoSummary,
+      MAX(CASE WHEN m.Name = 'System.Link.TargetUrl' AND m.StorageType = 11 THEN CAST(p.Value AS TEXT) END) AS TargetUrl,
+      MAX(CASE WHEN m.Name = 'ActivityHistory.AppId' AND m.StorageType = 11 THEN CAST(p.Value AS TEXT) END) AS AppId,
+      MAX(CASE WHEN m.Name = 'System.Size' AND m.StorageType = 12 THEN p.Value END) AS SizeRaw,
+      MAX(CASE WHEN m.Name = 'System.DateCreated' AND m.StorageType = 12 THEN p.Value END) AS DateCreatedRaw,
+      MAX(CASE WHEN m.Name = 'System.DateModified' AND m.StorageType = 12 THEN p.Value END) AS DateModifiedRaw,
+      MAX(CASE WHEN m.Name = 'System.DateAccessed' AND m.StorageType = 12 THEN p.Value END) AS DateAccessedRaw,
+      MAX(CASE WHEN m.Name = 'System.Search.GatherTime' AND m.StorageType = 12 THEN p.Value END) AS GatherTimeRaw
+    FROM SystemIndex_1_PropertyStore AS p
+    INNER JOIN SystemIndex_1_PropertyStore_Metadata AS m
+      ON p.ColumnId = m.Id
+    GROUP BY p.WorkId
+    ORDER BY p.WorkId ASC
+
+- name: PropertyStoreRaw
+  VQL: |
+    SELECT WorkId,
+           PropertyName,
+           StorageType,
+           TextValue,
+           HexValue,
+           OSPath
+    FROM Rows
+    WHERE (PropertyName, TextValue) =~ FilterRegex
+
+  SQL: |
+    SELECT
+      p.WorkId AS WorkId,
+      m.Name AS PropertyName,
+      m.StorageType AS StorageType,
+      CASE WHEN m.StorageType = 11 THEN CAST(p.Value AS TEXT) ELSE '' END AS TextValue,
+      CASE WHEN m.StorageType != 11 THEN hex(p.Value) ELSE '' END AS HexValue
+    FROM SystemIndex_1_PropertyStore AS p
+    INNER JOIN SystemIndex_1_PropertyStore_Metadata AS m
+      ON p.ColumnId = m.Id
+    ORDER BY p.WorkId ASC, p.ColumnId ASC

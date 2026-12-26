@@ -1,0 +1,11 @@
+Queries:
+  # Synthetic Windows 11 Windows.db fixture with a directory, a file, and a URL item.
+  - |
+    SELECT WorkId, ItemPathDisplay, ItemType, Size, FileOwner, ComputerName,
+           TargetUrl, DateCreated, DateModified, DateAccessed, GatherTime,
+           OSPath.Basename AS OSPath
+    FROM Artifact.Generic.Forensic.SQLiteHunter(
+       MatchFilename=TRUE, All=FALSE, Windows=TRUE,
+       CustomGlob=testFiles + '/WindowsSearchDB/*')
+    WHERE _Source =~ "PropertyStoreHighlights"
+    ORDER BY WorkId

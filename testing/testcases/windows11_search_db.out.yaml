@@ -1,0 +1,55 @@
+# Synthetic Windows 11 Windows.db fixture with a directory, a file, and a URL item.
+Query: SELECT WorkId, ItemPathDisplay, ItemType, Size, FileOwner, ComputerName,
+       TargetUrl, DateCreated, DateModified, DateAccessed, GatherTime,
+       OSPath.Basename AS OSPath
+FROM Artifact.Generic.Forensic.SQLiteHunter(
+   MatchFilename=TRUE, All=FALSE, Windows=TRUE,
+   CustomGlob=testFiles + '/WindowsSearchDB/*')
+WHERE _Source =~ "PropertyStoreHighlights"
+ORDER BY WorkId
+
+Output: [
+ {
+  "WorkId": 1,
+  "ItemPathDisplay": "C:\\Users\\Alice\\Documents",
+  "ItemType": "Directory",
+  "Size": null,
+  "FileOwner": null,
+  "ComputerName": null,
+  "TargetUrl": null,
+  "DateCreated": "2025-01-01T00:00:00Z",
+  "DateModified": "2025-01-02T00:00:00Z",
+  "DateAccessed": "2025-01-03T00:00:00Z",
+  "GatherTime": "2025-01-03T01:00:00Z",
+  "OSPath": "Windows.db"
+ },
+ {
+  "WorkId": 2,
+  "ItemPathDisplay": "C:\\Users\\Alice\\Documents\\report.pdf",
+  "ItemType": ".pdf",
+  "Size": 4096,
+  "FileOwner": "WORKSTATION\\Alice",
+  "ComputerName": "WORKSTATION",
+  "TargetUrl": null,
+  "DateCreated": "2025-01-01T00:00:00Z",
+  "DateModified": "2025-01-02T00:00:00Z",
+  "DateAccessed": "2025-01-03T00:00:00Z",
+  "GatherTime": "2025-01-03T01:00:00Z",
+  "OSPath": "Windows.db"
+ },
+ {
+  "WorkId": 3,
+  "ItemPathDisplay": "https://example.test/docs",
+  "ItemType": ".url",
+  "Size": null,
+  "FileOwner": null,
+  "ComputerName": null,
+  "TargetUrl": "https://example.test/docs",
+  "DateCreated": null,
+  "DateModified": null,
+  "DateAccessed": null,
+  "GatherTime": "2025-01-03T01:00:00Z",
+  "OSPath": "Windows.db"
+ }
+]
+
