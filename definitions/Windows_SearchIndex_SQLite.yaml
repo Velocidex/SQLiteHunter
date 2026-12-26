@@ -1,0 +1,51 @@
+Name: Windows 11 Search Index (SQLite)
+Description: |
+  Parses the Windows 11 SQLite search index (`Windows.db`), pivoting
+  `SystemIndex_1_PropertyStore` via `SystemIndex_1_PropertyStore_Metadata`
+  (addresses #35). Separate from ESE-based `Windows Search Service`.
+Author: h4sec
+Reference: https://github.com/strozfriedberg/sidr
+SQLiteIdentifyQuery: |
+  SELECT count(*) AS `Check`
+  FROM sqlite_master
+  WHERE type='table'
+    AND name IN ('SystemIndex_1_PropertyStore', 'SystemIndex_1_PropertyStore_Metadata');
+SQLiteIdentifyValue: 2
+Categories:
+  - Windows
+FilenameRegex: "Windows\\.db$"
+Globs:
+  - "C:\\ProgramData\\Microsoft\\Search\\Data\\Applications\\Windows\\Windows.db"
+
+Sources:
+- name: PropertyStoreHighlights
+  Preamble: |
+    LET FormatTime(T) = if(condition=T, then=timestamp(winfiletime=parse_binary(filename=T, accessor="data", struct="uint64")))
+    LET FormatSize(T) = if(condition=T, then=parse_binary(filename=T, accessor="data", struct="uint64"))
+  VQL: |
+    SELECT WorkId, ItemPathDisplay, ItemType, FormatSize(T=SizeRaw) AS Size,
+           FileOwner, ComputerName, TargetUrl, AppId, AutoSummary,
+           FormatTime(T=DateCreatedRaw) AS DateCreated,
+           FormatTime(T=DateModifiedRaw) AS DateModified,
+           FormatTime(T=DateAccessedRaw) AS DateAccessed,
+           FormatTime(T=GatherTimeRaw) AS GatherTime, OSPath
+    FROM Rows
+    WHERE (ItemPathDisplay, ItemType, FileOwner, TargetUrl, AppId, AutoSummary) =~ FilterRegex
+      AND (NOT DateModified OR (DateModified > DateAfter AND DateModified < DateBefore))
+  SQL: |
+    SELECT p.WorkId,
+      MAX(CASE WHEN m.Name='System.ItemPathDisplay' AND m.StorageType=11 THEN CAST(p.Value AS TEXT) END) ItemPathDisplay,
+      MAX(CASE WHEN m.Name='System.ItemType' AND m.StorageType=11 THEN CAST(p.Value AS TEXT) END) ItemType,
+      MAX(CASE WHEN m.Name='System.FileOwner' AND m.StorageType=11 THEN CAST(p.Value AS TEXT) END) FileOwner,
+      MAX(CASE WHEN m.Name='System.ComputerName' AND m.StorageType=11 THEN CAST(p.Value AS TEXT) END) ComputerName,
+      MAX(CASE WHEN m.Name='System.Search.AutoSummary' AND m.StorageType=11 THEN CAST(p.Value AS TEXT) END) AutoSummary,
+      MAX(CASE WHEN m.Name='System.Link.TargetUrl' AND m.StorageType=11 THEN CAST(p.Value AS TEXT) END) TargetUrl,
+      MAX(CASE WHEN m.Name='ActivityHistory.AppId' AND m.StorageType=11 THEN CAST(p.Value AS TEXT) END) AppId,
+      MAX(CASE WHEN m.Name='System.Size' AND m.StorageType=12 THEN p.Value END) SizeRaw,
+      MAX(CASE WHEN m.Name='System.DateCreated' AND m.StorageType=12 THEN p.Value END) DateCreatedRaw,
+      MAX(CASE WHEN m.Name='System.DateModified' AND m.StorageType=12 THEN p.Value END) DateModifiedRaw,
+      MAX(CASE WHEN m.Name='System.DateAccessed' AND m.StorageType=12 THEN p.Value END) DateAccessedRaw,
+      MAX(CASE WHEN m.Name='System.Search.GatherTime' AND m.StorageType=12 THEN p.Value END) GatherTimeRaw
+    FROM SystemIndex_1_PropertyStore p
+    JOIN SystemIndex_1_PropertyStore_Metadata m ON p.ColumnId=m.Id
+    GROUP BY p.WorkId ORDER BY p.WorkId ASC

@@ -6,6 +6,7 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
+	"regexp"
 	"sort"
 	"strings"
 	"text/template"
@@ -78,7 +79,20 @@ func (self *Artifact) Yaml() (string, error) {
 
 	var b bytes.Buffer
 	err = tmpl.Execute(&b, exp)
-	return string(b.Bytes()), err
+	if err != nil {
+		return "", err
+	}
+	return compactYAML(b.String()), nil
+}
+
+var multiBlankLineRE = regexp.MustCompile(`\n{3,}`)
+
+func compactYAML(in string) string {
+	lines := strings.Split(in, "\n")
+	for i, l := range lines {
+		lines[i] = strings.TrimRight(l, " \t")
+	}
+	return multiBlankLineRE.ReplaceAllString(strings.Join(lines, "\n"), "\n\n")
 }
 
 func (self *Artifact) encodeSpec() string {
@@ -86,7 +100,10 @@ func (self *Artifact) encodeSpec() string {
 
 	// Compress the string
 	var b bytes.Buffer
-	gz := gzip.NewWriter(&b)
+	gz, err := gzip.NewWriterLevel(&b, gzip.BestCompression)
+	if err != nil {
+		gz = gzip.NewWriter(&b)
+	}
 	gz.Write(serialized)
 	gz.Close()
 	return base64.StdEncoding.EncodeToString(b.Bytes())

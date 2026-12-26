@@ -201,12 +201,8 @@ sources:
     SELECT * FROM AllFiles
 
 {{ range $_, $v := DictRange .Spec.Sources }}
-
-{{- $action := "FilterFile" }}
-{{ if $v.Value.SQL }}
-  {{ $action = "ApplyFile" }}
-{{ end -}}
-
+{{- $action := "FilterFile" -}}
+{{- if $v.Value.SQL }}{{ $action = "ApplyFile" }}{{ end }}
 - name: {{ Sanitize $v.Key }}
   notebook:
     - type: none
@@ -219,14 +215,9 @@ sources:
         LIMIT 50
   query: |
     LET Rows = SELECT * FROM {{ $action }}(SourceName={{ Quote $v.Key }})
-
+{{- if $v.Value.Preamble }}
     {{ Indent $v.Value.Preamble }}
-
+{{- end }}
     LET Output = {{ Indent $v.Value.VQL }}
-
-    SELECT * FROM
-    if(condition={{ Quote $v.Key }} =~ RuleFilter, then={
-       SELECT * FROM Output
-    })
-
+    SELECT * FROM if(condition={{ Quote $v.Key }} =~ RuleFilter, then={ SELECT * FROM Output })
 {{ end }}
