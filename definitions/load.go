@@ -2,7 +2,6 @@ package definitions
 
 import (
 	"fmt"
-	"io"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -27,13 +26,7 @@ func LoadDefinitions(root string) ([]api.Definition, error) {
 		func(path string, d fs.FileInfo, err error) error {
 			if err == nil && strings.HasSuffix(path, ".yaml") {
 				var definition api.Definition
-				fd, err := os.Open(path)
-				if err != nil {
-					fmt.Printf("Error processing %v: %v\n", path, err)
-					return nil
-				}
-
-				data, err := io.ReadAll(fd)
+				data, err := os.ReadFile(path)
 				if err != nil {
 					fmt.Printf("Error processing %v: %v\n", path, err)
 					return nil
