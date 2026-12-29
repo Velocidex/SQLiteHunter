@@ -1,6 +1,6 @@
 Queries:
-  # Three Chromium visits: one implicit BROWSED (no visit_source row),
-  # one SYNCED (0), and one FIREFOX_IMPORTED (3).
+  # Five Chromium visits: implicit BROWSED (no visit_source row),
+  # SYNCED (0), FIREFOX_IMPORTED (3), ACTOR (6), and OS_MIGRATION_IMPORTED (7).
   - |
     SELECT VisitID, VisitTime, URLTitle, URL,
            VisitSourceCode, VisitSource, FromVisitID,

@@ -28,7 +28,9 @@ Sources:
       `2`='EXTENSION',
       `3`='FIREFOX_IMPORTED',
       `4`='IE_IMPORTED',
-      `5`='SAFARI_IMPORTED')
+      `5`='SAFARI_IMPORTED',
+      `6`='ACTOR',
+      `7`='OS_MIGRATION_IMPORTED')
 
   VQL: |
     SELECT VisitID,

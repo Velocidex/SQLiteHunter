@@ -1,5 +1,5 @@
-# Three Chromium visits: one implicit BROWSED (no visit_source row),
-# one SYNCED (0), and one FIREFOX_IMPORTED (3).
+# Five Chromium visits: implicit BROWSED (no visit_source row),
+# SYNCED (0), FIREFOX_IMPORTED (3), ACTOR (6), and OS_MIGRATION_IMPORTED (7).
 Query: SELECT VisitID, VisitTime, URLTitle, URL,
        VisitSourceCode, VisitSource, FromVisitID,
        OSPath.Basename AS OSPath
@@ -37,6 +37,26 @@ Output: [
   "URL": "https://example.test/firefox",
   "VisitSourceCode": 3,
   "VisitSource": "FIREFOX_IMPORTED",
+  "FromVisitID": 0,
+  "OSPath": "History"
+ },
+ {
+  "VisitID": 4,
+  "VisitTime": "2026-12-15T12:03:00Z",
+  "URLTitle": "Actor Page",
+  "URL": "https://example.test/actor",
+  "VisitSourceCode": 6,
+  "VisitSource": "ACTOR",
+  "FromVisitID": 0,
+  "OSPath": "History"
+ },
+ {
+  "VisitID": 5,
+  "VisitTime": "2026-12-15T12:04:00Z",
+  "URLTitle": "OS Migration Import",
+  "URL": "https://example.test/os-migration",
+  "VisitSourceCode": 7,
+  "VisitSource": "OS_MIGRATION_IMPORTED",
   "FromVisitID": 0,
   "OSPath": "History"
  }
